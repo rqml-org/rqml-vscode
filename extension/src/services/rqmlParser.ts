@@ -83,6 +83,10 @@ export interface TraceEdge {
   fromDisplay?: string;
   /** Full to endpoint for display (URI for external/doc refs) */
   toDisplay?: string;
+  /** URI of an external endpoint, distinct from a cross-spec reference. */
+  fromExternalUri?: string;
+  /** URI of an external endpoint, distinct from a cross-spec reference. */
+  toExternalUri?: string;
 }
 
 /**
@@ -290,6 +294,12 @@ export class RqmlParser {
       if (edge.notes !== undefined) view.notes = edge.notes;
       if (from.display !== from.id) view.fromDisplay = from.display;
       if (to.display !== to.id) view.toDisplay = to.display;
+      if (edge.from.kind === 'external') {
+        view.fromExternalUri = edge.from.uri;
+      }
+      if (edge.to.kind === 'external') {
+        view.toExternalUri = edge.to.uri;
+      }
       return view;
     });
   }

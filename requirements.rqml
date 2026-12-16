@@ -202,6 +202,16 @@
           </criterion>
         </acceptance>
       </req>
+      <req id="REQ-UI-006M" type="FR" title="Open linked files from the Traces view" status="approved" priority="should">
+        <statement>The Traces view shall open external file paths relative to the specification directory. For a line reference, it shall position the editor at the first referenced line.</statement>
+        <acceptance>
+          <criterion id="AC-UI-006M-01">
+            <given>A requirement linked to a file by a path relative to a specification in a subdirectory</given>
+            <when>The user clicks the trace in the Traces view</when>
+            <then>VS Code opens the linked file and uses the first line of a line reference when present.</then>
+          </criterion>
+        </acceptance>
+      </req>
       <req id="REQ-UI-007" type="FR" title="Open detail views" status="draft" priority="should">
         <statement>Double-clicking an item in the Sidebar overview SHOULD open a detailed view for that item in the editor.</statement>
         <notes>Amended 2026-07-23 per ADR-0009: the pro-tier restriction this contemplated is withdrawn.</notes>
@@ -2695,5 +2705,8 @@
     <edge id="E-VER-GATE-007" type="verifiedBy" from="REQ-GATE-007" to="extension/src/test/integration/extension.test.ts" toKind="test" status="draft" createdBy="rqml"/>
     <edge id="E-IMPL-MDL-005" type="implements" from="extension/src/models/gatewayCatalog.ts" fromKind="code" to="REQ-MDL-005" status="draft" createdBy="rqml"/>
     <edge id="E-VER-MDL-005" type="verifiedBy" from="REQ-MDL-005" to="extension/src/test/unit/gatewayCatalog.test.ts" toKind="test" status="draft" createdBy="rqml"/>
+    <edge id="E-IMPL-UI-006M-SIDEBAR" type="implements" from="extension/src/views/rqmlTracesProvider.ts" fromKind="code" to="REQ-UI-006M" status="draft"/>
+    <edge id="E-IMPL-UI-006M-LOCATOR" type="implements" from="extension/src/services/rqmlParser.ts" fromKind="code" to="REQ-UI-006M" status="draft"/>
+    <edge id="E-VER-UI-006M" type="verifiedBy" from="REQ-UI-006M" to="extension/src/test/integration/traceNavigation.test.ts" toKind="test" status="draft"/>
   </trace>
 </rqml>

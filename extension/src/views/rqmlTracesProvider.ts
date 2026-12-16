@@ -1,6 +1,7 @@
 // REQ-UI-006J: Traces view
 // REQ-UI-006K: Clickable trace IDs
 // REQ-UI-006L: Synchronized view updates
+// REQ-UI-006M: Open linked files
 // The Traces region of the Sidebar shows trace edges for the selected item.
 
 import * as vscode from 'vscode';
@@ -11,11 +12,26 @@ import { RqmlDocument, getTracesForItem } from '../services/rqmlParser';
  * Trace item shown in the Traces view
  */
 interface TraceItem {
-  label: string;
-  targetId: string;
+  targetLabel: string;
   traceId: string;
   direction: 'outgoing' | 'incoming';
   traceType: string;
+  command?: vscode.Command;
+}
+
+/** Open a relative file locator in the same filesystem as the specification. */
+function openTraceFile(specUri: vscode.Uri, locator: string): vscode.Command | undefined {
+  const [filePath, fragment] = locator.replace(/^file:/i, '').split('#', 2);
+  if (!filePath || filePath.startsWith('/') || /[\\:?]/.test(filePath)) {
+    return undefined;
+  }
+
+  const fileUri = vscode.Uri.joinPath(specUri, '..', filePath);
+  const line = Number(/^L([1-9]\d*)(?:-L[1-9]\d*)?$/.exec(fragment ?? '')?.[1]);
+  const options = Number.isSafeInteger(line)
+    ? { selection: new vscode.Range(line - 1, 0, line - 1, 0) }
+    : undefined;
+  return { command: 'vscode.open', title: 'Open Linked File', arguments: [fileUri, options] };
 }
 
 /**
@@ -43,18 +59,13 @@ export class RqmlTracesProvider implements vscode.TreeDataProvider<TraceItem> {
     const arrow = element.direction === 'outgoing' ? '\u2192' : '\u2190';
     const item = new vscode.TreeItem(`${arrow} ${element.traceType}`);
 
-    item.description = element.targetId;
-    item.tooltip = `${element.direction === 'outgoing' ? 'Depends on' : 'Required by'}: ${element.targetId}\nTrace: ${element.traceId}`;
+    item.description = element.targetLabel;
+    item.tooltip = `${element.direction === 'outgoing' ? 'Depends on' : 'Required by'}: ${element.targetLabel}\nTrace: ${element.traceId}`;
     item.iconPath = new vscode.ThemeIcon('arrow-both', new vscode.ThemeColor('icon.foreground'));
     item.collapsibleState = vscode.TreeItemCollapsibleState.None;
     item.contextValue = 'traceItem';
 
-    // REQ-UI-006K: Clickable to navigate
-    item.command = {
-      command: 'rqml-vscode.navigateToItem',
-      title: 'Navigate to Item',
-      arguments: [element.targetId]
-    };
+    item.command = element.command;
 
     return item;
   }
@@ -70,27 +81,40 @@ export class RqmlTracesProvider implements vscode.TreeDataProvider<TraceItem> {
       return [];
     }
 
-    if (!this.document) {
+    const document = this.document;
+    if (!document) {
       return [];
     }
 
     const itemId = this.selectedNode.item.id;
-    const traces = getTracesForItem(this.document, itemId);
+    const traces = getTracesForItem(document, itemId);
 
     if (traces.length === 0) {
       return [];
     }
 
     return traces.map(({ edge, direction }) => {
-      const targetId = direction === 'outgoing'
-        ? (edge.to || edge.toDisplay || '(external)')
-        : (edge.from || edge.fromDisplay || '(external)');
+      const outgoing = direction === 'outgoing';
+      const targetId = outgoing ? edge.to : edge.from;
+      const display = outgoing ? edge.toDisplay : edge.fromDisplay;
+      const externalUri = outgoing ? edge.toExternalUri : edge.fromExternalUri;
+      let command: vscode.Command | undefined;
+      if (targetId) {
+        command = {
+          command: 'rqml-vscode.navigateToItem',
+          title: 'Navigate to Item',
+          arguments: [targetId],
+        };
+      } else if (externalUri) {
+        command = openTraceFile(document.uri, externalUri);
+      }
+
       return {
-        label: edge.type,
-        targetId,
+        targetLabel: display || targetId || '(external)',
         traceId: edge.id,
         direction,
-        traceType: edge.type
+        traceType: edge.type,
+        command,
       };
     });
   }
