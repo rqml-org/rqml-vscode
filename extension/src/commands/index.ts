@@ -13,6 +13,7 @@ import { MatrixViewProvider } from '../webviews/MatrixViewProvider';
 import { ExportViewProvider } from '../webviews/ExportViewProvider';
 import { loadCore } from '../services/core';
 import { writeSpecGuarded } from '../services/specWrite';
+import { openTraceSymbol } from './traceSymbols';
 import {
   deleteElement,
   insertIntoSection,
@@ -159,6 +160,11 @@ export function registerCommands(
       // Update selection (this also triggers details view update)
       treeProvider.selectNode(node);
     })
+  );
+
+  // REQ-UI-006N: Navigate to a named anchor on a file trace.
+  context.subscriptions.push(
+    vscode.commands.registerCommand('rqml-vscode.openTraceSymbol', openTraceSymbol)
   );
 
   // REQ-UI-006F: Go to definition
